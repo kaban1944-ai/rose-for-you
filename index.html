@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -6,262 +7,424 @@
 <title>Для тебя 🌹</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
-  min-height: 100vh;
-  min-height: 100svh;
   background: #000;
-  color: #ff6aad;
+  overflow: hidden;
   font-family: Arial, sans-serif;
-  overflow: hidden;
 }
 
-main {
-  min-height: 100vh;
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 20px 10px;
-}
-
-.rose-stage {
-  width: min(86vw, 340px);
-  aspect-ratio: 1;
-  perspective: 1000px;
-}
-
-.rose {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-  animation: turn 20s linear 4.5s infinite;
-  filter: drop-shadow(0 0 18px #a0004c);
-}
-
-.petal {
-  position: absolute;
-  left: 50%;
-  bottom: 50%;
-  transform-origin: 50% 100%;
-  transform:
-    translateX(-50%)
-    rotate(var(--angle))
-    translateZ(var(--z));
-
-  border-radius: 55% 55% 48% 48% / 68% 68% 32% 32%;
-  overflow: hidden;
-
-  background:
-    radial-gradient(
-      ellipse at 50% 70%,
-      hsla(var(--tone), 100%, 65%, .25),
-      hsla(var(--tone), 90%, 35%, .08) 70%,
-      transparent
-    );
-
-  border: 1px solid hsla(var(--tone), 100%, 75%, .55);
-
-  box-shadow:
-    inset 0 0 15px hsla(var(--tone), 100%, 65%, .25),
-    0 0 12px hsla(var(--tone), 100%, 60%, .2);
-
-  opacity: 0;
-  scale: .05;
-
-  animation:
-    open 1.65s cubic-bezier(.16, .85, .25, 1)
-    var(--delay) forwards;
-}
-
-.petal-lines {
-  position: absolute;
-  inset: 10px 3px 8px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 2px;
-}
-
-.petal-lines span {
-  color: hsl(var(--tone), 100%, 77%);
-  font-size: clamp(9px, 2.7vw, 12px);
-  font-weight: bold;
-  white-space: nowrap;
-  text-shadow:
-    0 0 5px #ff1685,
-    0 0 12px #ff1685,
-    0 0 20px #ff006a;
-}
-
-.rose::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 20px;
-  height: 20px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: radial-gradient(circle, #ffd5ec, #ff238e 55%, #850039);
-  box-shadow: 0 0 20px #ff1685;
-  z-index: 10;
+#scene {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
 }
 
 .message {
-  margin-top: 12px;
-  max-width: 95vw;
+  position: fixed;
+  bottom: 11%;
+  left: 0;
+  width: 100%;
   text-align: center;
-  color: #ff80bd;
-  font-size: clamp(19px, 5vw, 25px);
+  color: #ff79ba;
+  font-size: clamp(20px, 5vw, 27px);
   font-weight: bold;
-  text-shadow:
-    0 0 8px #ff1685,
-    0 0 18px #ff1685,
-    0 0 30px #b00055;
-
+  text-shadow: 0 0 8px #ff1685, 0 0 22px #ff1685;
   opacity: 0;
-  transform: translateY(12px);
-  animation: show 1.2s ease 4.35s forwards;
+  transition: opacity 2s ease;
+  pointer-events: none;
 }
 
-@keyframes open {
-  0% {
-    opacity: 0;
-    scale: .05;
-    filter: blur(8px);
-  }
-  65% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 1;
-    scale: 1;
-    filter: blur(0);
-  }
+.message.show { opacity: 1; }
+
+.loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #ff4d9d;
+  font-size: 15px;
+  letter-spacing: 3px;
+  background: #000;
+  z-index: 5;
+  transition: opacity 1s;
 }
 
-@keyframes turn {
-  from {
-    transform: rotateZ(-8deg);
-  }
-  to {
-    transform: rotateZ(352deg);
-  }
-}
-
-@keyframes show {
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.loading.hide {
+  opacity: 0;
+  pointer-events: none;
 }
 </style>
 </head>
 
 <body>
-<main>
-  <div class="rose-stage">
-    <div class="rose" id="rose"></div>
-  </div>
+<div id="scene"></div>
+<div class="loading" id="loading">ДЛЯ ТЕБЯ...</div>
+<div class="message" id="message">
+Спасибо что ты со мной)
+</div>
 
-  <div class="message">
-    Спасибо что ты со мной)
-  </div>
-</main>
+<script type="module">
+import * as THREE from
+"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 
-<script>
-const rose = document.getElementById("rose");
+const container = document.getElementById("scene");
 
-const rings = [
-  {
-    count: 8,
-    width: 96,
-    height: 132,
-    z: 0,
-    tone: 336,
-    delay: 0.15,
-    step: 0.09,
-    rows: 7,
-    layer: 1
-  },
-  {
-    count: 7,
-    width: 78,
-    height: 108,
-    z: 8,
-    tone: 345,
-    delay: 0.65,
-    step: 0.09,
-    rows: 6,
-    layer: 2
-  },
-  {
-    count: 6,
-    width: 60,
-    height: 86,
-    z: 16,
-    tone: 325,
-    delay: 1.15,
-    step: 0.08,
-    rows: 5,
-    layer: 3
-  },
-  {
-    count: 5,
-    width: 42,
-    height: 64,
-    z: 24,
-    tone: 350,
-    delay: 1.65,
-    step: 0.08,
-    rows: 4,
-    layer: 4
-  }
-];
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
 
-rings.forEach(ring => {
-  for (let i = 0; i < ring.count; i++) {
-    const petal = document.createElement("div");
-    petal.className = "petal";
+const camera = new THREE.PerspectiveCamera(
+  38,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  100
+);
 
-    petal.style.width = ring.width + "px";
-    petal.style.height = ring.height + "px";
-    petal.style.zIndex = ring.layer;
+camera.position.set(0, 1.65, 5.9);
+camera.lookAt(0, 1.35, 0);
 
-    petal.style.setProperty(
-      "--angle",
-      (i * 360 / ring.count) + "deg"
-    );
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  alpha: false
+});
 
-    petal.style.setProperty("--z", ring.z + "px");
-    petal.style.setProperty("--tone", ring.tone);
-    petal.style.setProperty(
-      "--delay",
-      (ring.delay + i * ring.step) + "s"
-    );
+renderer.setPixelRatio(
+  Math.min(window.devicePixelRatio, 1.7)
+);
 
-    const lines = document.createElement("div");
-    lines.className = "petal-lines";
+renderer.setSize(
+  window.innerWidth,
+  window.innerHeight
+);
 
-    for (let j = 0; j < ring.rows; j++) {
-      const line = document.createElement("span");
-      line.textContent = "для тебя";
-      lines.appendChild(line);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.5;
+
+container.appendChild(renderer.domElement);
+
+// Освещение
+scene.add(new THREE.AmbientLight(0xff3c91, 1.5));
+
+const pinkLight = new THREE.PointLight(
+  0xff1685, 30, 8
+);
+pinkLight.position.set(0, 2.7, 1.5);
+scene.add(pinkLight);
+
+const whiteLight = new THREE.PointLight(
+  0xffc0df, 18, 5
+);
+whiteLight.position.set(0, 3.2, 0);
+scene.add(whiteLight);
+
+// Общая группа цветка
+const flower = new THREE.Group();
+scene.add(flower);
+
+// Текстовая текстура лепестка
+function makeTexture(tone) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+
+  const ctx = canvas.getContext("2d");
+
+  ctx.clearRect(0, 0, 512, 512);
+  ctx.font = "bold 25px Arial";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  const color = `hsl(${tone}, 100%, 70%)`;
+
+  for (let y = 16; y < 512; y += 35) {
+    for (let x = -30; x < 560; x += 125) {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = color;
+      ctx.fillText("для тебя", x, y);
     }
-
-    petal.appendChild(lines);
-    rose.appendChild(petal);
   }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+
+  return texture;
+}
+
+// Изогнутая 3D-поверхность лепестка
+function createPetalGeometry(width, height, curve) {
+  const positions = [];
+  const uvs = [];
+  const indices = [];
+
+  const rows = 22;
+  const columns = 18;
+
+  for (let j = 0; j <= rows; j++) {
+    const v = j / rows;
+
+    for (let i = 0; i <= columns; i++) {
+      const u = (i / columns) * 2 - 1;
+
+      const shape = Math.pow(
+        Math.sin(v * Math.PI * 0.85),
+        0.55
+      );
+
+      const w = width * shape *
+        (0.78 + 0.22 * v);
+
+      const x = u * w;
+
+      const y = v * height;
+
+      const z =
+        curve * u * u +
+        Math.sin(v * Math.PI) * 0.12 -
+        Math.abs(u) * 0.07;
+
+      positions.push(x, y, z);
+      uvs.push(i / columns, v);
+    }
+  }
+
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < columns; i++) {
+      const a = j * (columns + 1) + i;
+      const b = a + columns + 1;
+
+      indices.push(a, b, a + 1);
+      indices.push(b, b + 1, a + 1);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+
+  geometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(positions, 3)
+  );
+
+  geometry.setAttribute(
+    "uv",
+    new THREE.Float32BufferAttribute(uvs, 2)
+  );
+
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+
+  return geometry;
+}
+
+// Создание отдельного лепестка
+const petals = [];
+
+function addPetal(options) {
+  const {
+    angle,
+    radius,
+    width,
+    height,
+    y,
+    tone,
+    curve,
+    delay
+  } = options;
+
+  const geometry = createPetalGeometry(
+    width,
+    height,
+    curve
+  );
+
+  const texture = makeTexture(tone);
+
+  const material = new THREE.MeshStandardMaterial({
+    map: texture,
+    color: new THREE.Color(0xff4c9c),
+    emissive: new THREE.Color(0x8c003d),
+    emissiveMap: texture,
+    emissiveIntensity: 1.5,
+    side: THREE.DoubleSide,
+    transparent: true,
+    roughness: 0.65,
+    metalness: 0.08
+  });
+
+  const petal = new THREE.Mesh(geometry, material);
+
+  petal.position.set(
+    Math.sin(angle) * radius,
+    y,
+    Math.cos(angle) * radius
+  );
+
+  petal.rotation.y = angle;
+
+  // Лепестки постепенно раскрываются
+  petal.scale.set(0.01, 0.01, 0.01);
+
+  flower.add(petal);
+
+  petals.push({
+    mesh: petal,
+    delay,
+    width
+  });
+}
+
+// Внешние крупные лепестки
+for (let i = 0; i < 10; i++) {
+  const angle = i * Math.PI * 2 / 10;
+
+  addPetal({
+    angle,
+    radius: 0.35,
+    width: 0.72,
+    height: 1.25,
+    y: 0.65,
+    tone: 330 + i * 2,
+    curve: -0.18,
+    delay: 0.5 + i * 0.09
+  });
+}
+
+// Средний слой
+for (let i = 0; i < 9; i++) {
+  const angle = i * Math.PI * 2 / 9 + 0.25;
+
+  addPetal({
+    angle,
+    radius: 0.18,
+    width: 0.59,
+    height: 1.15,
+    y: 0.85,
+    tone: 340 + i * 2,
+    curve: -0.12,
+    delay: 1.15 + i * 0.09
+  });
+}
+
+// Внутренние лепестки
+for (let i = 0; i < 7; i++) {
+  const angle = i * Math.PI * 2 / 7 + 0.4;
+
+  addPetal({
+    angle,
+    radius: 0.05,
+    width: 0.43,
+    height: 0.92,
+    y: 1.0,
+    tone: 325 + i * 3,
+    curve: -0.08,
+    delay: 1.9 + i * 0.09
+  });
+}
+
+// Центральная часть розы
+const centerGeometry = new THREE.SphereGeometry(
+  0.22, 24, 24
+);
+
+const centerMaterial = new THREE.MeshStandardMaterial({
+  color: 0xff398d,
+  emissive: 0xff0066,
+  emissiveIntensity: 1.7
+});
+
+const center = new THREE.Mesh(
+  centerGeometry,
+  centerMaterial
+);
+
+center.position.y = 1.65;
+flower.add(center);
+
+// Стебель
+const stemGeometry = new THREE.CylinderGeometry(
+  0.035, 0.045, 1.8, 10
+);
+
+const stemMaterial = new THREE.MeshStandardMaterial({
+  color: 0x40102c,
+  emissive: 0x210012
+});
+
+const stem = new THREE.Mesh(
+  stemGeometry,
+  stemMaterial
+);
+
+stem.position.set(0, -0.35, 0);
+flower.add(stem);
+
+// Камера и положение
+flower.position.y = -0.05;
+
+// Анимация раскрытия
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const elapsed = clock.getElapsedTime();
+
+  petals.forEach(item => {
+    const progress = THREE.MathUtils.clamp(
+      (elapsed - item.delay) / 1.5,
+      0,
+      1
+    );
+
+    const eased = 1 - Math.pow(1 - progress, 3);
+
+    item.mesh.scale.set(
+      eased,
+      eased,
+      eased
+    );
+  });
+
+  // Плавное вращение всего цветка
+  if (elapsed > 4) {
+    flower.rotation.y += 0.0025;
+  }
+
+  // Лёгкое движение цветка
+  flower.position.y =
+    -0.05 + Math.sin(elapsed * 0.8) * 0.035;
+
+  renderer.render(scene, camera);
+
+  if (elapsed > 5) {
+    document.getElementById("message")
+      .classList.add("show");
+  }
+
+  if (elapsed > 1) {
+    document.getElementById("loading")
+      .classList.add("hide");
+  }
+}
+
+animate();
+
+// Подстройка под телефон
+window.addEventListener("resize", () => {
+  camera.aspect =
+    window.innerWidth / window.innerHeight;
+
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
 });
 </script>
-
 </body>
 </html>
